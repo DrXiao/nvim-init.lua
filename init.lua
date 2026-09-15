@@ -117,7 +117,7 @@ require('packer').startup(function(use)
     config = function()
       require("enpfr").setup({
         keymap = "<F8>",
-	config_keymap = "<F9>"
+        config_keymap = "<F9>"
       })
     end,
   }
