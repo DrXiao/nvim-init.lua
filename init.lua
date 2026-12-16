@@ -1,14 +1,28 @@
-vim.cmd [[packadd packer.nvim]]
+-- == Bootstrap lazy.nvim ======================================================
+
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not (vim.uv or vim.loop).fs_stat(lazypath) then
+  local lazyrepo = "https://github.com/folke/lazy.nvim.git"
+  local out = vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath })
+  if vim.v.shell_error ~= 0 then
+    vim.api.nvim_echo({
+      { "Failed to clone lazy.nvim:\n", "ErrorMsg" },
+      { out, "WarningMsg" },
+      { "\nPress any key to exit..." },
+    }, true, {})
+    vim.fn.getchar()
+    os.exit(1)
+  end
+end
+
+vim.opt.rtp:prepend(lazypath)
 
 -- == Plugins ==================================================================
 
-require('packer').startup(function(use)
-  use 'wbthomason/packer.nvim'
-
-  use {
-    'nvim-tree/nvim-tree.lua',
-    tag      = 'compat-nvim-0.9',
-    requires = { 'nvim-tree/nvim-web-devicons' },
+require("lazy").setup({
+  {
+    "nvim-tree/nvim-tree.lua",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
       -- herdr (terminal workspace manager) sets HERDR_ENV=1 in its panes.
       -- Its sidebar occupies the left side of the screen; the terminal sits
@@ -61,7 +75,7 @@ require('packer').startup(function(use)
         end
         local H = _herdr_H
         if H <= 0 then
-          return math.floor(T * 0.35)
+          H = 26
         end
         local S = T + H
         local tree_width = math.floor(T - 0.65 * S)
@@ -108,20 +122,38 @@ require('packer').startup(function(use)
         end,
       })
     end,
-  }
+  },
 
-  use 'nvim-tree/nvim-web-devicons'
-
-  use {
-    'DrXiao/nvim-enpfr',
+  {
+    "DrXiao/nvim-enpfr",
     config = function()
       require("enpfr").setup({
         keymap = "<F8>",
         config_keymap = "<F9>"
       })
     end,
-  }
-end)
+  },
+
+  {
+    "OXY2DEV/markview.nvim",
+    lazy = false,
+  },
+
+  { 
+    "catppuccin/nvim",
+    name = "catppuccin",
+    priority = 1000
+  },
+}, {
+  install = {
+    colorscheme = { "habamax" },
+  },
+  checker = {
+    enabled = false,
+  },
+})
+
+vim.cmd.colorscheme("catppuccin")
 
 -- == Options ==================================================================
 
