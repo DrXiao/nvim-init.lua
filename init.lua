@@ -128,8 +128,8 @@ require("lazy").setup({
     "DrXiao/nvim-enpfr",
     config = function()
       require("enpfr").setup({
-        keymap = "<F8>",
-        config_keymap = "<F9>"
+        keymap = "<F4>",
+        config_keymap = "<F5>"
       })
     end,
   },
@@ -185,12 +185,80 @@ local map = function(mode, lhs, rhs, opts)
   vim.keymap.set(mode, lhs, rhs, vim.tbl_extend("force", { noremap = true, silent = true }, opts or {}))
 end
 
-map('n', '<F2>', function() vim.cmd('tabnew'); require('nvim-tree.api').tree.open() end)
-map('n', '<F3>', ':tabprevious<CR>')
-map('n', '<F4>', ':tabnext<CR>')
-map('n', '<F5>', ':NvimTreeToggle<CR>')
-map('n', '<F6>', function() vim.o.number = not vim.o.number end)
-map('n', '<F7>', ':tabclose<CR>')
+-- <F1>: shows hint messages for F1 ~ F12 and their corresponding functions
+-- <F2>: toggles Nvim Tree
+-- <F3>: toggles the line numbers
+-- <F4>: nvim-enpfr: calls the specified AI model to proofread
+-- <F5>: nvim-enpfr: configures nvim-enpfr
+-- <F6> ~ <F12>: currently unused
+
+local key_hints = {
+  { "<F1>", "show this hint" },
+  { "<F2>", "toggle NvimTree" },
+  { "<F3>", "toggle line numbers" },
+  { "<F4>", "nvim-enpfr: proofread with AI" },
+  { "<F5>", "nvim-enpfr: configure nvim-enpfr" },
+  { "<F6>", "unused" },
+  { "<F7>", "unused" },
+  { "<F8>", "unused" },
+  { "<F9>", "unused" },
+  { "<F10>", "unused" },
+  { "<F11>", "unused" },
+  { "<F12>", "unused" },
+}
+
+local hint_win = nil
+
+local function show_key_hints()
+  -- Toggle off when the hint window is already open.
+  if hint_win and vim.api.nvim_win_is_valid(hint_win) then
+    vim.api.nvim_win_close(hint_win, true)
+    hint_win = nil
+    return
+  end
+
+  local lines, width = {}, 0
+  for _, hint in ipairs(key_hints) do
+    local line = string.format("  %-5s %s", hint[1], hint[2])
+    lines[#lines + 1] = line
+    width = math.max(width, vim.fn.strdisplaywidth(line))
+  end
+  width = width + 2
+  local height = #lines
+
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].modifiable = false
+  vim.bo[buf].bufhidden = "wipe"
+
+  hint_win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor",
+    row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
+    col = math.max(0, math.floor((vim.o.columns - width) / 2)),
+    width = width,
+    height = height,
+    style = "minimal",
+    border = "rounded",
+    title = " Function Keys ",
+    title_pos = "center",
+  })
+
+  local function close()
+    if hint_win and vim.api.nvim_win_is_valid(hint_win) then
+      vim.api.nvim_win_close(hint_win, true)
+    end
+    hint_win = nil
+  end
+
+  local close_opts = { buffer = buf, nowait = true, silent = true }
+  vim.keymap.set("n", "q", close, close_opts)
+  vim.keymap.set("n", "<Esc>", close, close_opts)
+  vim.keymap.set("n", "<F1>", close, close_opts)
+end
+
+map('n', '<F1>', show_key_hints, { desc = 'Show function key hints' })
+map('n', '<F2>', ':NvimTreeToggle<CR>', { desc = 'Toggle NvimTree' })
+map('n', '<F3>', function() vim.o.number = not vim.o.number end, { desc = 'Toggle line numbers' })
 
 -- == Local project config =====================================================
 
